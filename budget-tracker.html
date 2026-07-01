@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: #F7F3EA;
+    color: #1F3A34;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 20px 80px; }
+  .eyebrow { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #8A7F63; font-weight: 600; margin-bottom: 4px; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 34px; line-height: 1.1; margin-bottom: 28px; }
+  h2 { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; }
+  .month-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #1F3A34; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .month-nav button { background: none; border: none; color: #F7F3EA; cursor: pointer; padding: 6px; display: flex; }
+  .month-nav button svg { width: 20px; height: 20px; }
+  .month-label { color: #F7F3EA; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; }
+  .backup-row { text-align: right; margin-bottom: 20px; display: flex; justify-content: flex-end; gap: 16px; }
+  .link-btn { background: none; border: none; color: #8A7F63; font-size: 12px; text-decoration: underline dotted; cursor: pointer; font-family: inherit; }
+  .card {
+    background: #fff; border: 1px solid #E4DCC8; border-radius: 14px; padding: 20px 22px; margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(31,58,52,0.06);
+  }
+  .summary-grid { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .summary-label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #8A7F63; margin-bottom: 4px; }
+  .summary-value { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; }
+  .bar-track { margin-top: 16px; height: 8px; border-radius: 4px; background: #F0EBDC; overflow: hidden; }
+  .bar-fill { height: 100%; background: #C9A227; transition: width 0.3s ease; }
+  .save-status { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 18px; }
+  .cat-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .add-cat-btn {
+    display: flex; align-items: center; gap: 4px; background: none; border: 1px solid #C9A227; color: #8A7F63;
+    border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .add-cat-form {
+    display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; background: #fff; border: 1px solid #E4DCC8;
+    border-radius: 10px; padding: 12px;
+  }
+  input, select {
+    font-family: inherit; padding: 9px 10px; border: 1px solid #E4DCC8; border-radius: 8px; font-size: 14px; background: #fff;
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; }
+  .primary-btn { background: #1F3A34; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .cat-list { display: flex; flex-direction: column; gap: 10px; }
+  .cat-card { background: #fff; border: 1px solid #E4DCC8; border-radius: 12px; padding: 14px 16px; }
+  .cat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cat-name-row { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .cat-name { font-weight: 600; font-size: 15px; }
+  .del-btn { background: none; border: none; color: #B5482A; cursor: pointer; opacity: 0.6; display: flex; }
+  .del-btn svg { width: 15px; height: 15px; }
+  .cat-nums { display: flex; justify-content: space-between; font-size: 13px; font-family: 'IBM Plex Mono', monospace; margin-bottom: 6px; flex-wrap: wrap; gap: 6px; }
+  .budget-edit-link { background: none; border: none; color: #8A7F63; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-decoration: underline dotted; }
+  .budget-edit-input { width: 90px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; border: 1px solid #C9A227; border-radius: 6px; padding: 2px 6px; }
+  .mini-bar-track { height: 6px; border-radius: 3px; background: #F0EBDC; overflow: hidden; }
+  .mini-bar-fill { height: 100%; transition: width 0.3s ease; }
+  .empty { color: #8A7F63; font-size: 14px; padding: 12px; }
+  .spend-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .spend-form select { flex: 1 1 150px; }
+  .spend-form input[type="date"] { flex: 1 1 140px; }
+  .spend-form input[type="number"] { flex: 1 1 120px; }
+  .spend-form input[type="text"] { flex: 2 1 160px; }
+  .spend-form .add-btn { background: #C9A227; color: #1F3A34; border: none; border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .ledger { background: #fff; border: 1px solid #E4DCC8; border-radius: 12px; overflow: hidden; }
+  .entry-row { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #F0EBDC; }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-date { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #8A7F63; width: 88px; flex-shrink: 0; }
+  .entry-desc { font-size: 14px; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-note { color: #8A7F63; }
+  .entry-amt { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; flex-shrink: 0; }
+  .entry-del { background: none; border: none; color: #B5482A; opacity: 0.5; cursor: pointer; display: flex; flex-shrink: 0; }
+  .entry-del svg { width: 14px; height: 14px; }
+  .over { color: #B5482A !important; }
+  .under { color: #4A6B4E !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Monthly Ledger</div>
+  <h1>Budget Tracker</h1>
+
+  <div class="month-nav">
+    <button id="prevMonth" aria-label="Previous month">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <span class="month-label" id="monthLabel"></span>
+    <button id="nextMonth" aria-label="Next month">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </div>
+  <div class="backup-row">
+    <button class="link-btn" id="importBtn">Restore backup</button>
+    <button class="link-btn" id="exportBtn">Download backup of this month</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json" style="display:none">
+
+  <div class="card">
+    <div class="summary-grid">
+      <div>
+        <div class="summary-label">Total Budget</div>
+        <div class="summary-value" id="totalBudget">RM 0.00</div>
+      </div>
+      <div>
+        <div class="summary-label">Total Spent to Date</div>
+        <div class="summary-value" id="totalSpent">RM 0.00</div>
+      </div>
+      <div>
+        <div class="summary-label">Remaining</div>
+        <div class="summary-value" id="totalRemaining">RM 0.00</div>
+      </div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="totalBar" style="width:0%"></div></div>
+    <div class="save-row" style="display:flex; align-items:center; justify-content:space-between; margin-top:12px; flex-wrap:wrap; gap:8px;">
+      <div class="save-status" id="saveStatus" style="margin-top:0"></div>
+      <button class="primary-btn" id="saveNowBtn" style="padding:7px 16px;">Save</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="cat-header-row">
+      <h2>Categories</h2>
+      <button class="add-cat-btn" id="toggleAddCat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Category
+      </button>
+    </div>
+    <div class="add-cat-form" id="addCatForm" style="display:none">
+      <input type="text" id="newCatName" placeholder="Category name">
+      <input type="number" id="newCatBudget" placeholder="Budget (RM)" style="width:120px">
+      <button class="primary-btn" id="addCatBtn">Add</button>
+    </div>
+    <div class="cat-list" id="catList"></div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <h2 style="margin-bottom:12px">Log a Spend</h2>
+    <div class="spend-form">
+      <select id="entryCategory"></select>
+      <input type="date" id="entryDate">
+      <input type="number" id="entryAmount" placeholder="Amount (RM)">
+      <input type="text" id="entryNote" placeholder="Note (optional)">
+      <button class="add-btn" id="addEntryBtn">Add</button>
+    </div>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:10px">Entries</h2>
+    <div id="entriesWrap"></div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const PALETTE = ["#B5482A","#8FA998","#C9A227","#5C7A8A","#7A5C8A","#4A6B4E","#A8622F","#6B5B4D"];
+const DEFAULT_CATEGORIES = [
+  { id: "food", name: "Food Spending", budget: 800, color: "#B5482A" },
+  { id: "necessities", name: "Daily Necessities", budget: 500, color: "#8FA998" },
+  { id: "shopping", name: "Shopping", budget: 300, color: "#C9A227" },
+  { id: "transport", name: "Transport", budget: 400, color: "#5C7A8A" },
+];
+const STORAGE_PREFIX = "budgetTracker:";
+
+let now = new Date();
+let year = now.getFullYear();
+let month = now.getMonth();
+let categories = [];
+let entries = [];
+
+function monthKey(y, m) { return `${y}-${String(m+1).padStart(2,"0")}`; }
+function todayISO() { const d = new Date(); return d.toISOString().slice(0,10); }
+function fmtDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  const dd = String(d.getDate()).padStart(2,"0");
+  const mmm = MONTHS[d.getMonth()].slice(0,3);
+  return `${dd}-${mmm}-${d.getFullYear()}`;
+}
+function fmtRM(n) {
+  return "RM " + Number(n||0).toLocaleString("en-MY", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function loadMonth() {
+  const key = monthKey(year, month);
+  const raw = localStorage.getItem(STORAGE_PREFIX + key);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      categories = parsed.categories || DEFAULT_CATEGORIES.slice();
+      entries = parsed.entries || [];
+      render();
+      return;
+    } catch(e) {}
+  }
+  // No data for this month — try to carry over categories from the most recent prior month
+  const allKeys = Object.keys(localStorage).filter(k => k.startsWith(STORAGE_PREFIX)).sort();
+  const prevKey = allKeys.filter(k => k < STORAGE_PREFIX + key).pop();
+  if (prevKey) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(prevKey));
+      categories = parsed.categories || DEFAULT_CATEGORIES.slice();
+    } catch(e) { categories = DEFAULT_CATEGORIES.slice(); }
+  } else {
+    categories = DEFAULT_CATEGORIES.slice();
+  }
+  entries = [];
+  render();
+}
+
+let hasUnsavedChanges = false;
+
+function save() {
+  const statusEl = document.getElementById("saveStatus");
+  statusEl.innerHTML = `<span style="color:#8A7F63">Saving…</span>`;
+  try {
+    const key = monthKey(year, month);
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify({ categories, entries }));
+    hasUnsavedChanges = false;
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString("en-MY", { hour: "2-digit", minute: "2-digit" });
+    statusEl.innerHTML = `<span style="color:#4A6B4E">✓ Saved at ${timeStr} — safe to close</span>`;
+  } catch(e) {
+    hasUnsavedChanges = true;
+    statusEl.innerHTML = `<span style="color:#B5482A">⚠ Save failed — your browser may be blocking local storage.</span>`;
+  }
+}
+
+window.addEventListener("beforeunload", (e) => {
+  if (hasUnsavedChanges) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
+function render() {
+  document.getElementById("monthLabel").textContent = `${MONTHS[month]} ${year}`;
+
+  const totalBudget = categories.reduce((s,c)=>s+c.budget,0);
+  const totalSpent = entries.reduce((s,e)=>s+e.amount,0);
+  const totalRemaining = totalBudget - totalSpent;
+
+  document.getElementById("totalBudget").textContent = fmtRM(totalBudget);
+  const spentEl = document.getElementById("totalSpent");
+  spentEl.textContent = fmtRM(totalSpent);
+  spentEl.className = "summary-value" + (totalSpent > totalBudget ? " over" : "");
+  const remEl = document.getElementById("totalRemaining");
+  remEl.textContent = fmtRM(totalRemaining);
+  remEl.className = "summary-value" + (totalRemaining < 0 ? " over" : " under");
+
+  const pct = Math.min(100, (totalSpent/(totalBudget||1))*100);
+  const bar = document.getElementById("totalBar");
+  bar.style.width = pct + "%";
+  bar.style.background = totalSpent > totalBudget ? "#B5482A" : "#C9A227";
+
+  // Category list
+  const catList = document.getElementById("catList");
+  if (categories.length === 0) {
+    catList.innerHTML = `<div class="empty">No categories yet — add one above.</div>`;
+  } else {
+    catList.innerHTML = categories.map(c => {
+      const spent = entries.filter(e=>e.categoryId===c.id).reduce((s,e)=>s+e.amount,0);
+      const p = Math.min(100, (spent/(c.budget||1))*100);
+      const over = spent > c.budget;
+      return `
+        <div class="cat-card">
+          <div class="cat-top">
+            <div class="cat-name-row">
+              <span class="dot" style="background:${c.color}"></span>
+              <span class="cat-name">${escapeHtml(c.name)}</span>
+            </div>
+            <button class="del-btn" data-delcat="${c.id}" aria-label="Delete ${escapeHtml(c.name)}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6h16z"/></svg>
+            </button>
+          </div>
+          <div class="cat-nums">
+            <span class="${over?'over':''}">${fmtRM(spent)} spent</span>
+            <button class="budget-edit-link" data-editbudget="${c.id}">of ${fmtRM(c.budget)} budget</button>
+          </div>
+          <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${p}%;background:${over?'#B5482A':c.color}"></div></div>
+        </div>`;
+    }).join("");
+  }
+
+  // Category dropdown for entry form
+  const sel = document.getElementById("entryCategory");
+  const prevVal = sel.value;
+  sel.innerHTML = categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+  if (categories.find(c=>c.id===prevVal)) sel.value = prevVal;
+
+  // Entries ledger
+  const wrap = document.getElementById("entriesWrap");
+  const sorted = entries.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  if (sorted.length === 0) {
+    wrap.innerHTML = `<div class="empty">No spending logged for ${MONTHS[month]} yet.</div>`;
+  } else {
+    const catName = id => (categories.find(c=>c.id===id)||{}).name || "—";
+    const catColor = id => (categories.find(c=>c.id===id)||{}).color || "#999";
+    wrap.innerHTML = `<div class="ledger">` + sorted.map(e => `
+      <div class="entry-row">
+        <span class="dot" style="background:${catColor(e.categoryId)};width:8px;height:8px"></span>
+        <span class="entry-date">${fmtDate(e.date)}</span>
+        <span class="entry-desc">${escapeHtml(catName(e.categoryId))}${e.note ? `<span class="entry-note"> — ${escapeHtml(e.note)}</span>` : ""}</span>
+        <span class="entry-amt">${fmtRM(e.amount)}</span>
+        <button class="entry-del" data-delentry="${e.id}" aria-label="Delete entry">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>`).join("") + `</div>`;
+  }
+
+  attachDynamicListeners();
+}
+
+function attachDynamicListeners() {
+  document.querySelectorAll("[data-delcat]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-delcat");
+      categories = categories.filter(c => c.id !== id);
+      entries = entries.filter(e => e.categoryId !== id);
+      save(); render();
+    };
+  });
+  document.querySelectorAll("[data-editbudget]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-editbudget");
+      const cat = categories.find(c=>c.id===id);
+      const input = document.createElement("input");
+      input.type = "number";
+      input.className = "budget-edit-input";
+      input.value = cat.budget;
+      btn.replaceWith(input);
+      input.focus();
+      const commit = () => {
+        const v = parseFloat(input.value);
+        if (!isNaN(v) && v >= 0) { cat.budget = v; save(); }
+        render();
+      };
+      input.onblur = commit;
+      input.onkeydown = ev => { if (ev.key === "Enter") input.blur(); };
+    };
+  });
+  document.querySelectorAll("[data-delentry]").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.getAttribute("data-delentry");
+      entries = entries.filter(e => e.id !== id);
+      save(); render();
+    };
+  });
+}
+
+document.getElementById("saveNowBtn").onclick = () => save();
+
+document.getElementById("prevMonth").onclick = () => {
+  month--; if (month < 0) { month = 11; year--; }
+  loadMonth();
+};
+document.getElementById("nextMonth").onclick = () => {
+  month++; if (month > 11) { month = 0; year++; }
+  loadMonth();
+};
+
+document.getElementById("toggleAddCat").onclick = () => {
+  const form = document.getElementById("addCatForm");
+  form.style.display = form.style.display === "none" ? "flex" : "none";
+};
+document.getElementById("addCatBtn").onclick = () => {
+  const name = document.getElementById("newCatName").value.trim();
+  const budget = parseFloat(document.getElementById("newCatBudget").value);
+  if (!name || isNaN(budget) || budget < 0) return;
+  const color = PALETTE[categories.length % PALETTE.length];
+  categories.push({ id: "c" + Date.now(), name, budget, color });
+  document.getElementById("newCatName").value = "";
+  document.getElementById("newCatBudget").value = "";
+  document.getElementById("addCatForm").style.display = "none";
+  save(); render();
+};
+
+document.getElementById("entryDate").value = todayISO();
+document.getElementById("addEntryBtn").onclick = () => {
+  const categoryId = document.getElementById("entryCategory").value;
+  const date = document.getElementById("entryDate").value;
+  const amount = parseFloat(document.getElementById("entryAmount").value);
+  const note = document.getElementById("entryNote").value.trim();
+  if (!categoryId || isNaN(amount) || amount <= 0 || !date) return;
+  entries.push({ id: "e" + Date.now(), categoryId, date, amount, note });
+  document.getElementById("entryAmount").value = "";
+  document.getElementById("entryNote").value = "";
+  save(); render();
+};
+
+document.getElementById("exportBtn").onclick = () => {
+  const key = monthKey(year, month);
+  const blob = new Blob([JSON.stringify({ month: key, categories, entries }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `budget-${key}.json`; a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed.month) {
+        const [y,m] = parsed.month.split("-");
+        year = parseInt(y,10); month = parseInt(m,10) - 1;
+      }
+      categories = parsed.categories || DEFAULT_CATEGORIES.slice();
+      entries = parsed.entries || [];
+      save(); render();
+    } catch(e) {
+      alert("Couldn't read that backup file.");
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+};
+
+loadMonth();
+</script>
+</body>
+</html>
