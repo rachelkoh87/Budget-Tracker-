@@ -52,9 +52,13 @@
   input:focus, select:focus, button:focus-visible { outline: 2px solid #C9A227; outline-offset: 2px; }
   .primary-btn { background: #1F3A34; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; font-family: inherit; }
   .cat-list { display: flex; flex-direction: column; gap: 10px; }
-  .cat-card { background: #fff; border: 1px solid #E4DCC8; border-radius: 12px; padding: 14px 16px; }
+  .cat-card { background: #fff; border: 1px solid #E4DCC8; border-radius: 12px; padding: 14px 16px; cursor: pointer; }
   .cat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .cat-name-row { display: flex; align-items: center; gap: 8px; }
+  .cat-caret { color: #8A7F63; font-size: 12px; width: 10px; display: inline-block; }
+  .cat-detail { border-top: 1px solid #F0EBDC; margin-top: 10px; padding-top: 6px; }
+  .cat-detail .entry-row { padding-top: 8px; padding-bottom: 8px; }
+  .cat-detail .entry-date { width: 76px; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .cat-name { font-weight: 600; font-size: 15px; }
   .del-btn { background: none; border: none; color: #B5482A; cursor: pointer; opacity: 0.6; display: flex; }
@@ -175,6 +179,7 @@ let year = now.getFullYear();
 let month = now.getMonth();
 let categories = [];
 let entries = [];
+let openCatIds = new Set();
 
 function monthKey(y, m) { return `${y}-${String(m+1).padStart(2,"0")}`; }
 function todayISO() { const d = new Date(); return d.toISOString().slice(0,10); }
@@ -192,6 +197,7 @@ function escapeHtml(s) {
 }
 
 function loadMonth() {
+  openCatIds.clear();
   const key = monthKey(year, month);
   const raw = localStorage.getItem(STORAGE_PREFIX + key);
   if (raw) {
@@ -269,13 +275,28 @@ function render() {
     catList.innerHTML = `<div class="empty">No categories yet — add one above.</div>`;
   } else {
     catList.innerHTML = categories.map(c => {
-      const spent = entries.filter(e=>e.categoryId===c.id).reduce((s,e)=>s+e.amount,0);
+      const catEntries = entries.filter(e=>e.categoryId===c.id)
+        .slice().sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+      const spent = catEntries.reduce((s,e)=>s+e.amount,0);
       const p = Math.min(100, (spent/(c.budget||1))*100);
       const over = spent > c.budget;
+      const isOpen = openCatIds.has(c.id);
+      const detailHtml = catEntries.length === 0
+        ? `<div class="empty" style="padding:8px 0 0">No entries yet in this category.</div>`
+        : catEntries.map(e => `
+            <div class="entry-row" style="padding-left:0;padding-right:0">
+              <span class="entry-date">${fmtDate(e.date)}</span>
+              <span class="entry-desc">${e.note ? escapeHtml(e.note) : `<span class="entry-note">—</span>`}</span>
+              <span class="entry-amt">${fmtRM(e.amount)}</span>
+              <button class="entry-del" data-delentry="${e.id}" aria-label="Delete entry">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>`).join("");
       return `
-        <div class="cat-card">
+        <div class="cat-card" data-catid="${c.id}">
           <div class="cat-top">
             <div class="cat-name-row">
+              <span class="cat-caret">${isOpen ? "▾" : "▸"}</span>
               <span class="dot" style="background:${c.color}"></span>
               <span class="cat-name">${escapeHtml(c.name)}</span>
             </div>
@@ -288,6 +309,7 @@ function render() {
             <button class="budget-edit-link" data-editbudget="${c.id}">of ${fmtRM(c.budget)} budget</button>
           </div>
           <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${p}%;background:${over?'#B5482A':c.color}"></div></div>
+          <div class="cat-detail" style="display:${isOpen ? "block" : "none"}">${detailHtml}</div>
         </div>`;
     }).join("");
   }
@@ -322,6 +344,15 @@ function render() {
 }
 
 function attachDynamicListeners() {
+  document.querySelectorAll(".cat-card").forEach(card => {
+    card.onclick = (ev) => {
+      if (ev.target.closest("[data-delcat]") || ev.target.closest("[data-editbudget]") ||
+          ev.target.closest(".budget-edit-input") || ev.target.closest("[data-delentry]")) return;
+      const id = card.getAttribute("data-catid");
+      if (openCatIds.has(id)) openCatIds.delete(id); else openCatIds.add(id);
+      render();
+    };
+  });
   document.querySelectorAll("[data-delcat]").forEach(btn => {
     btn.onclick = () => {
       const id = btn.getAttribute("data-delcat");
